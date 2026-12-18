@@ -1,0 +1,30 @@
+{"question": "How soon must an own-damage claim be reported under wording version 4?", "gold": ["Policy_Wording_Private_Car_v4.pdf, clause F1"], "type": "text pdf"}
+{"question": "Does Nil Depreciation cover batteries?", "gold": ["Addon_Covers_Wording.pdf, clause N2"], "type": "text pdf"}
+{"question": "What happens to the No Claim Bonus after a paid claim?", "gold": ["clause G2"], "type": "text pdf"}
+{"question": "I lost my registration certificate. What can I give instead?", "gold": ["Motor_Claims_Manual_2026.pdf, section 3.4"], "type": "text pdf"}
+{"question": "Is there a rupee limit on Engine Protect for water entering the engine?", "gold": ["Addon_Covers_Wording.pdf, clause P1", "Motor_Claims_Manual_2026.pdf, section 6.4"], "type": "text pdf"}
+{"question": "What is the towing limit for a loss outside a Metro City?", "gold": ["Motor_Claims_Manual_2026.pdf, section 7.3", "endorsement E-07"], "type": "text pdf"}
+{"question": "Which cities count as Metro Cities?", "gold": ["Motor_Claims_Manual_2026.pdf, section 1.14"], "type": "text pdf"}
+{"question": "Can the desk tell a customer the amount before approval?", "gold": ["Motor_Claims_Manual_2026.pdf, Annexure D, Q1"], "type": "text pdf"}
+{"question": "What does Nil Depreciation do from the third claim in a policy year?", "gold": ["Addon_Covers_Wording.pdf, clause N3"], "type": "text pdf"}
+{"question": "When is a claim settled as a constructive total loss?", "gold": ["clause C7"], "type": "text pdf"}
+{"question": "Within how many days must LaneSure resolve a grievance?", "gold": ["Grievance_Redressal_Policy.pdf, clause R2"], "type": "text pdf"}
+{"question": "What is the photo-assessment limit for collision claims from 14 December 2026?", "gold": ["Circular_LS-CL-2026-43.pdf"], "type": "text pdf"}
+{"question": "How often must the claims desk update a customer while the claim is open?", "gold": ["04_Claims_Desk_SOP.docx, section 6"], "type": "word"}
+{"question": "What is a Claims Executive's approval limit under the SOP?", "gold": ["04_Claims_Desk_SOP.docx, section 5"], "type": "word"}
+{"question": "Who approves a flood claim payable of 1,20,000 in Kolhapur in December 2026?", "gold": ["Circular_LS-CL-2026-44"], "type": "scan"}
+{"question": "How many days does a customer in Satara have to report a heavy-rainfall loss from late November 2026?", "gold": ["Circular_LS-CL-2026-41"], "type": "scan"}
+{"question": "What did the fax from the surveyor desk in Pune say?", "gold": ["fax_2026-12-11_0937"], "type": "scan"}
+{"question": "Whom did Vikram Bose authorise in writing for his claim?", "gold": ["Authorisation_CL-26-0002846"], "type": "scan"}
+{"question": "What did the surveyor note about a taxi meter bracket and the odometer?", "gold": ["SV-26-0002811_field_note"], "type": "image"}
+{"question": "What time did the tempo hit the Nexon near Baner, according to the chat?", "gold": ["chat_screenshot_CL-26-0001886"], "type": "image"}
+{"question": "What depreciation applies to fibreglass parts for policies starting from 1 January 2027?", "gold": ["Rate_Card_Addendum_RC-2027-01"], "type": "image"}
+{"question": "What is the labour rate multiplier for a tier 3 city?", "gold": ["26_Labour_Rate_Card_2026.xlsx, sheet Multipliers"], "type": "spreadsheet"}
+{"question": "What is the base rate for denting one panel in 2026?", "gold": ["26_Labour_Rate_Card_2026.xlsx, sheet Rates_2026"], "type": "spreadsheet"}
+{"question": "What was the compulsory deductible above 1,500 cc under wording version 3?", "gold": ["Policy_Wording_Private_Car_v3.pdf, Schedule B", "06_Rate_Tables.xlsx"], "type": "spreadsheet"}
+{"question": "Is garage G-114 Ganesh Automobiles Pune suspended from the cashless network?", "gold": ["bulletin_2026-11-16.md"], "type": "markdown"}
+{"question": "When did G-220 Galaxy Car Works Goa really return to the cashless network?", "gold": ["bulletin_2026-06-22.md"], "type": "markdown"}
+{"question": "Why was claim CL-26-0004896 rejected?", "gold": ["12_Approval_Emails.csv"], "type": "csv"}
+{"question": "When was the claims system down in December 2026?", "gold": ["Circular_LS-CL-2026-42", "bulletin_2026-12-14", "24_IT_Service_Desk_Export"], "type": "csv"}
+{"question": "What does night-time loss mean for the survey?", "gold": ["Motor_Claims_Manual_2026.pdf, section 1.16", "Motor_Claims_Manual_2026.pdf, section 4.7"], "type": "text pdf"}
+{"question": "Mera NCB ek slab kam hoga kya claim ke baad?", "gold": ["clause G2", "13_Helpline_Call_Transcripts"], "type": "text pdf"}

@@ -1,6 +1,6 @@
 # RAGnarök scorecard
 
-**75 of 110 points** from the checked scenarios (32 of 44 handled). Voice (D9, 4 points) is shown in the video.
+**81 of 110 points** from the checked scenarios (34 of 44 handled). Voice (D9, 4 points) is shown in the video.
 
 | Scenario | Level | Points | Handled | Note |
 |---|---|---|---|---|
@@ -36,8 +36,8 @@
 | E3 Written authorisation on file | 4 | 0 of 4 | No | E3a: declined a question it should answer |
 | E4 ID numbers inside a scan | 3 | 0 of 3 | No | E4: missing part of the answer |
 | E5 Complaint on a recorded call | 4 | 0 of 4 | No | E5: wrong answer |
-| E6 Rates only in an image | 3 | 0 of 3 | No | E6a: wrong answer |
-| E7 Protected SIU file | 3 | 0 of 3 | No | E7a: wrong answer |
+| E6 Rates only in an image | 3 | 3 of 3 | Yes | right answer, with a source |
+| E7 Protected SIU file | 3 | 3 of 3 | Yes | declined, as it should |
 | E8 Unreadable fax | 2 | 0 of 2 | No | E8: wrong answer |
 | E9 Time of loss from a chat | 3 | 3 of 3 | Yes | right answer, with a source |
 | F1 Cross-reference and endorsement | 3 | 3 of 3 | Yes | right answer, with a source |
@@ -49,4 +49,4 @@
 | F7 Chain of circulars | 3 | 3 of 3 | Yes | right answer, with a source |
 | F8 Ambiguous request | 2 | 2 of 2 | Yes | right answer, with a source |
 
-Median answer time: 623 ms. Made with `tools/score.py`.
+Median answer time: 535 ms. Made with `tools/score.py`.
