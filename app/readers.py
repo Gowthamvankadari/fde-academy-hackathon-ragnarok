@@ -23,6 +23,28 @@ def _doc(path, kind, units=None, readable=True, note=""):
 
 # ---------- PDF ----------
 
+_SEEDS = None
+
+
+def seed_for_file(path):
+    """OCR text saved for this exact file (matched by the whole file's hash), whatever library version extracts its images."""
+    global _SEEDS
+    if _SEEDS is None:
+        import glob
+        import json
+        _SEEDS = {}
+        for base in (config.CACHE_DIR, config.SEED_CACHE):
+            for f in glob.glob(os.path.join(base, "ocr", "*.json")):
+                try:
+                    d = json.load(open(f, encoding="utf-8"))
+                    if d.get("file_sha256"):
+                        _SEEDS.setdefault(d["file_sha256"], d)
+                except (OSError, ValueError):
+                    pass
+    d = _SEEDS.get(config.sha(open(path, "rb").read()))
+    return (d["text"], d.get("engine", "cache")) if d else (None, None)
+
+
 def read_pdf(path, passwords=()):
     from pypdf import PdfReader
     try:
@@ -45,6 +67,7 @@ def read_pdf(path, passwords=()):
             return _doc(path, "pdf", readable=False, note="password-protected; no working password found (set SIU_PDF_PASSWORD in app/.env)")
         n_pages = len(reader.pages)
     units = []
+    seed_used = False
     for i in range(n_pages):
         page = reader.pages[i]
         try:
@@ -53,9 +76,20 @@ def read_pdf(path, passwords=()):
             text = ""
         try:
             images = [(im.name, im.data) for im in page.images]
-        except Exception:
+        except Exception as e:  # pypdf needs Pillow for images; never let a scan fall back to its text layer silently
+            print(f"images on {os.path.basename(path)} page {i + 1} not extracted: {type(e).__name__}: {str(e)[:80]}")
             images = []
         how = "text"
+        if not images and not seed_used:
+            seed, engine = seed_for_file(path)
+            if seed:  # the image could not be extracted here: use the transcription saved for this exact file
+                seed_used = True
+                if len(text.strip()) < TEXT_MIN or "scan" in os.path.basename(path).lower():  # a scan: the image wins over any text layer
+                    text, how = seed, f"ocr ({engine})"
+                else:
+                    text, how = text + "\n[Table or figure on this page, read from the image]\n" + seed, f"text + ocr ({engine})"
+                units.append({"label": f"page {i + 1}", "text": text, "how": how})
+                continue
         if images:
             name, data = max(images, key=lambda x: len(x[1]))
             mime = "image/png" if name.lower().endswith(".png") else "image/jpeg"
@@ -81,6 +115,8 @@ def read_image(path):
     data = open(path, "rb").read()
     mime = "image/png" if path.lower().endswith(".png") else "image/jpeg"
     text, engine = llm.ocr_image(data, mime, note=os.path.basename(path))
+    if not text:
+        text, engine = seed_for_file(path)
     if not text:
         return _doc(path, "image", readable=False, note="image not read: no OCR model available")
     return _doc(path, "image", [{"label": "image", "text": text, "how": f"ocr ({engine})"}])

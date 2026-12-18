@@ -42,7 +42,7 @@ def fingerprint():
             p = os.path.join(d, f)
             st = os.stat(p)
             h.append(f"{os.path.relpath(p, config.DOCS_DIR)}:{st.st_size}:{config.sha(open(p, 'rb').read())[:16]}")
-    return config.sha("|".join(h) + f"|{config.READ_PROTECTED}|{bool(os.environ.get('SIU_PDF_PASSWORD'))}|v3")[:20]
+    return config.sha("|".join(h) + f"|{config.READ_PROTECTED}|{bool(os.environ.get('SIU_PDF_PASSWORD'))}|v4")[:20]
 
 
 def chunk_text_for_search(c):

@@ -9,27 +9,25 @@ import re
 
 import config
 
-# Model IDs change often. Checked on 18 Dec 2026: the paid Gemini Flash is cheap (needs OpenRouter credit; without
-# credit it fails at once and the free entries take over). "openrouter/free" routes to whichever free model is up.
+# Free tiers only (hackathon rule 2). Model IDs change often; run  python app/check_models.py  to see which answer.
+# Gemini's own API and Groq have separate free quotas from OpenRouter, so a rate limit on one does not stop the others.
 DEFAULT_LLM_CHAIN = ",".join([
-    "https://openrouter.ai/api/v1|google/gemini-2.5-flash|OPENROUTER_API_KEY",
+    "https://generativelanguage.googleapis.com/v1beta/openai|gemini-2.5-flash|GEMINI_API_KEY",
+    "https://api.groq.com/openai/v1|openai/gpt-oss-120b|GROQ_API_KEY",
     "https://openrouter.ai/api/v1|openrouter/free|OPENROUTER_API_KEY",
     "https://openrouter.ai/api/v1|z-ai/glm-5.3:free|OPENROUTER_API_KEY",
     "https://openrouter.ai/api/v1|google/gemma-4-26b-a4b-it:free|OPENROUTER_API_KEY",
-    "https://api.groq.com/openai/v1|openai/gpt-oss-120b|GROQ_API_KEY",
-    "https://generativelanguage.googleapis.com/v1beta/openai|gemini-2.5-flash|GEMINI_API_KEY",
+    "https://api.groq.com/openai/v1|llama-3.3-70b-versatile|GROQ_API_KEY",
 ])
 DEFAULT_VISION_CHAIN = ",".join([
-    "https://openrouter.ai/api/v1|google/gemini-2.5-flash|OPENROUTER_API_KEY",
+    "https://generativelanguage.googleapis.com/v1beta/openai|gemini-2.5-flash|GEMINI_API_KEY",
     "https://openrouter.ai/api/v1|nvidia/nemotron-3.5-super-vl:free|OPENROUTER_API_KEY",
     "https://openrouter.ai/api/v1|google/gemma-4-31b-it:free|OPENROUTER_API_KEY",
-    "https://generativelanguage.googleapis.com/v1beta/openai|gemini-2.5-flash|GEMINI_API_KEY",
 ])
 # Speech to text: Whisper on Groq first, then any chat model that accepts audio input (Gemini does).
 DEFAULT_AUDIO_CHAIN = ",".join([
     "https://api.groq.com/openai/v1|whisper-large-v3-turbo|GROQ_API_KEY",
     "https://generativelanguage.googleapis.com/v1beta/openai|gemini-2.5-flash|GEMINI_API_KEY",
-    "https://openrouter.ai/api/v1|google/gemini-2.5-flash-lite|OPENROUTER_API_KEY",
 ])
 
 

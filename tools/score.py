@@ -9,7 +9,7 @@ A scenario counts as handled when every question in it is handled:
 Each handled scenario earns as many points as its level: Level 1 earns 1 point, Level 4 earns 4.
 
 Usage, from the repository folder:
-  python tools/runner.py --url http://localhost:8000/ask --questions scenarios/questions.jsonl --out answers.jsonl
+  python tools/runner.py --url https://fde-academy-hackathon-ragnarok-sable.vercel.app/ask --questions scenarios/questions.jsonl --out answers.jsonl
   python tools/score.py --key scenarios/key.jsonl --answers answers.jsonl --scorecard SCORECARD.md
   python tools/score.py --selftest
 """

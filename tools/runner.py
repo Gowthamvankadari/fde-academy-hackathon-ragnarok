@@ -1,7 +1,7 @@
 """Run a question set against one entry's /ask endpoint and save the answers.
 
 Usage:
-  python tools/runner.py --url http://127.0.0.1:8000/ask --questions scenarios/questions.jsonl --out answers.jsonl
+  python tools/runner.py --url https://fde-academy-hackathon-ragnarok-sable.vercel.app/ask --questions scenarios/questions.jsonl --out answers.jsonl
 
 Each line of the questions file is JSON:
   {"id": "P01", "question": "...", "user": {"id": "...", "role": "customer"}, "conversation_id": "c1"}
