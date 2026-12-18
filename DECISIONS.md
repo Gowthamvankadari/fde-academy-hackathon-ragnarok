@@ -27,3 +27,17 @@
 - **Chosen because:** 95 of 110 scenario points with no model at all; refusals and role checks never depend on a model's mood.
 - **Trade-off:** phrasings the router doesn't recognise fall through to document QA.
 - **Revisit when:** unseen questions show the router missing common phrasings.
+
+## Decision 5: SIU answers and the no-model fallback never depend on the language model
+- **Context:** During testing the free models hit their daily limit, and the fallback pasted raw retrieved passages into the reply, including restricted SIU text.
+- **Options:** (a) keep the LLM for SIU questions and hide the fallback; (b) answer SIU questions in Python from the case summary's labelled fields, check the role on every chunk before it reaches the model or the reply, and make the fallback quote one line per source.
+- **Chosen because:** access control must not depend on whether a model is up. Executives get "under review by a manager" (manual 10.3), managers get the recommendation and findings, and no restricted text can leak through an error path.
+- **Trade-off:** an SIU file laid out very differently would need its field labels added to the parser.
+- **Revisit when:** SIU summaries arrive in a new layout.
+
+## Decision 6: Deploy on Vercel with API-based OCR and speech, not a container host
+- **Context:** The kit suggests Cloud Run; we chose Vercel because it needs no cloud billing setup.
+- **Options:** (a) Cloud Run with the Dockerfile; (b) Vercel Python functions (`api/index.py`, `vercel.json`) running the same FastAPI app.
+- **Chosen because:** one code base runs locally (`python app/app.py`), in Docker and on Vercel. The OCR and transcripts are cached in `app/cache` and shipped with the code, so a cold start reads no scans.
+- **Trade-off:** no long-running process, so conversation memory lives per instance and the index is rebuilt on a cold start (about 3 seconds).
+- **Revisit when:** follow-up questions across instances matter; then store conversation state in a small key-value store.

@@ -6,9 +6,9 @@ An assistant for LaneSure's motor claims desk. It answers customers, claims exec
 
 | | |
 |---|---|
-| Live assistant | [https://YOUR-APP.vercel.app/ask, chat page at https://YOUR-APP.vercel.app/ and API docs at /docs] |
-| Video walkthrough | [link, 8 to 10 minutes] |
-| Team | [name and GitHub handle for each person] |
+| Live assistant | https://fde-academy-hackathon-ragnarok-sable.vercel.app/ask · chat page with voice: https://fde-academy-hackathon-ragnarok-sable.vercel.app/ · try the API: https://fde-academy-hackathon-ragnarok-sable.vercel.app/docs |
+| Video walkthrough | [FILL IN: unlisted YouTube / Loom / Drive link, 8 to 10 minutes] |
+| Team | [FILL IN: your name and GitHub handle] |
 
 ## What it does
 
@@ -50,20 +50,20 @@ Optional semantic search: `pip install -r app/requirements-embeddings.txt` (down
 
 Docker: `docker build -t lanesure . && docker run --env-file app/.env -p 8000:8000 lanesure`
 
-Vercel: `vercel deploy` from this folder (uses `api/index.py` and `vercel.json`); add the keys as Environment Variables in the Vercel project.
+Vercel (how the live URL is deployed; the Dockerfile is for container hosts): `vercel --prod` from this folder (uses `api/index.py` and `vercel.json`); add the keys as Environment Variables in the Vercel project.
 
 ## Results
 
 | Test | Result |
 |---|---|
-| RAGnarök scenarios, from [SCORECARD.md](SCORECARD.md) | 95 of 110 with no model at all (offline run); [update after a run with keys] |
+| RAGnarök scenarios, from [SCORECARD.md](SCORECARD.md) | [FILL IN: points from the run against the live URL] of 110 checked, plus voice (D9) in the video. 95 of 110 with no language model at all. |
 | Own tests in `eval/` | 9 of 9 questions (18 of 18 points); retrieval recall@5 100%, recall@1 63% (BM25 only) |
 
 Details in [EVALUATION.md](EVALUATION.md), the product brief in [PRD.md](PRD.md) and the key decisions in [DECISIONS.md](DECISIONS.md).
 
 ## Built with
 
-Python 3.12, FastAPI, pypdf, openpyxl, rank-bm25, fastembed (BAAI/bge-small-en-v1.5), OpenRouter free models for text and vision, Groq Whisper for speech, the browser's Web Speech API and speechSynthesis for voice, deployed on Vercel. Written with Claude Code.
+Python 3.12, FastAPI, pypdf, openpyxl, rank-bm25, fastembed (BAAI/bge-small-en-v1.5), OpenRouter free models for text and vision, Groq Whisper for speech, the browser's Web Speech API and speechSynthesis for voice, deployed on Vercel. AI coding tool: Claude Code (Anthropic), which wrote most of the code; I reviewed and tested it, and the decisions are recorded in DECISIONS.md. [FILL IN: anything else you used]
 
 ---
 
