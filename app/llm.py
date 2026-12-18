@@ -46,7 +46,7 @@ def _client(base_url, key_env, timeout):
 LAST_ERRORS = []
 
 
-def chat(messages, max_tokens=900, json_mode=False, cache=True, timeout=40):
+def chat(messages, max_tokens=900, json_mode=False, cache=True, timeout=20, budget=40):
     """Return the first model's reply text, or None when every model in the chain failed."""
     if config.OFFLINE:
         return None
@@ -56,8 +56,14 @@ def chat(messages, max_tokens=900, json_mode=False, cache=True, timeout=40):
         if hit:
             return hit["text"]
     LAST_ERRORS.clear()
+    import time
+    start = time.time()
     for base_url, model, key_env in _chain("LLM_CHAIN", DEFAULT_LLM_CHAIN):
-        client = _client(base_url, key_env, timeout)
+        left = budget - (time.time() - start)
+        if left < 3:  # stay inside the host's request limit (Vercel stops a function at 60 s)
+            LAST_ERRORS.append("time budget used up")
+            break
+        client = _client(base_url, key_env, min(timeout, left))
         if client is None:
             continue
         try:

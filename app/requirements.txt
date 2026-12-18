@@ -1,4 +1,3 @@
-# Vercel installs from this file. Keep it the same as app/requirements.txt.
 fastapi>=0.110
 uvicorn>=0.29
 python-multipart>=0.0.9

@@ -18,7 +18,7 @@ SYNONYMS = {  # plain words a customer uses -> words the documents use
     "report": "intimate intimation", "reported": "intimated", "reporting": "intimation", "intimate": "intimation",
     "rc": "registration certificate", "zero": "nil", "dep": "depreciation", "zd": "nil depreciation",
     "ncb": "no claim bonus", "bonus": "ncb", "tyre": "tyres", "tire": "tyres", "tires": "tyres",
-    "photos": "photographs", "photo": "photographs", "copy": "certified copy", "duplicate": "certified copy",
+    "photos": "photographs", "photo": "photographs", "copy": "certified copy", "windscreen": "windshield glass", "windshield": "glass", "ev": "electric", "bike": "two wheeler", "scooter": "two wheeler", "duplicate": "certified copy",
     "kitna": "how much", "katega": "deduct", "mere": "my", "gaadi": "car", "hai": "", "agar": "if", "pe": "on",
 }
 

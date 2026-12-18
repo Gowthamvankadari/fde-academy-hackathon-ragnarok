@@ -27,6 +27,12 @@ Fill in:
 
 `app/.env` is in `.gitignore`. Never commit it.
 
+Check which models answer with your keys:
+```bash
+python app/check_models.py
+```
+The first model, `google/gemini-2.5-flash`, is paid but very cheap (a few cents for the whole night); it needs a few dollars of OpenRouter credit. Without credit it fails at once and the free models are used instead (free models allow about 20 requests a minute and 200 a day).
+
 ## 4. Start the assistant
 ```bash
 python app/app.py

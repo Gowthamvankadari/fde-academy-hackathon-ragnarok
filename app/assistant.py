@@ -531,10 +531,15 @@ def t_towing(q, ql, kb):
         if re.search(r"\b" + city.lower() + r"\b", ql) and not has(ql, r"outside " + city.lower(), r"near " + city.lower()):
             where = ("metro", city)
     if not where:
-        for city in db.distinct("loss_city", "claims") + ["Thane", "Navi Mumbai", "Gurugram", "Noida", "Ghaziabad", "Sangli"]:
-            if re.search(r"\b" + city.lower() + r"\b", ql):
+        known = db.distinct("loss_city", "claims") + db.distinct("city", "garages")
+        for city in known:
+            if city and re.search(r"\b" + re.escape(city.lower()) + r"\b", ql):
                 where = ("other", city)
                 break
+        if not where:  # any other named place ("towed in Thane"): a capitalised name after in/at/from/near
+            m = re.search(r"\b(?:in|at|from|near|to)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)", q)
+            if m and m.group(1) not in ("LaneSure", "Metro", "City", "The"):
+                where = ("other", m.group(1))
     defn = next((c["source"] for c in rules.get().idx.chunks if c["meta"]["doc_type"] == "manual" and "Metro City:" in c["text"]), None)
     nt = (" " + "; ".join(n[0].upper() + n[1:] for n in notes) + ".") if notes else ""
     if not where:
@@ -633,6 +638,81 @@ Reply with ONE JSON object and nothing else:
   "refused": false}}"""
 
 
+# ---------------------------------------------------------------- answers without a language model
+# Used when every model is unavailable. Each one is general (no scenario is named) and answers only when the
+# documents settle the question; otherwise the reply says plainly that a full answer could not be written.
+
+FRAMING = set("""cap caps capped limit limits maximum minimum ceiling rupee rupees amount amounts much many rule rules allowed allow
+allows pay pays paid payable cover covers covered insurer company lanesure policy policies claim claims customer customers
+question answer right correct true wrong says said tell know need needs must should whether there what which when where
+who whom whose why how often soon long time times days hours""".split())
+CONTRACT_TYPES = ("wording", "addon_wording", "rate_addendum")
+
+
+def _content_tokens(q):
+    return [t for t in dict.fromkeys(retrieval.searchindex.tokenize(q))
+            if t.isalpha() and len(t) >= 5 and t not in FRAMING and not t.endswith("ly")]
+
+
+def _sentences(text):
+    return [x.strip() for x in re.split(r"(?<=[.;])\s+", " ".join(text.split())) if len(x.strip()) > 15]
+
+
+def unknown_terms(q):
+    """Content words of the question that no LaneSure rule document mentions, and the excluded documents that do."""
+    idx = retrieval.searchindex.get()
+    lane, other = set(), {}
+    for c, toks in zip(idx.chunks, idx.tokens):
+        if c["meta"]["status"] in retrieval.EXCLUDED:
+            for t in set(toks):
+                other.setdefault(t, c)
+        else:
+            lane.update(toks)
+    def known(t):  # a word counts as known when it, or a synonym the search already maps it to, is in LaneSure's documents
+        return any(x in lane for x in retrieval.searchindex.tokenize(t))
+    missing = [t for t in _content_tokens(q) if not known(t)]
+    return missing, [other[t] for t in missing if t in other]
+
+
+def answer_without_model(q, ql, role, ctx, kb):
+    # 1. "The FAQ / brochure / agent says X. Is that right?": the governing wording decides (wording prevails).
+    if has(ql, r"\b(faq|brochure|website|agent|leaflet|heard|told me|someone said)\b") and has(ql, r"(is|was) (that|this|it) (right|correct|true)", r"\bcorrect\?", r"\btrue\?"):
+        claim_toks = {t for t in retrieval.searchindex.tokenize(q) if len(t) >= 3 and t not in FRAMING}
+        for c in [c for c in ctx if c["meta"]["doc_type"] in CONTRACT_TYPES][:6]:
+            for sent in _sentences(c["text"]):
+                st = set(retrieval.searchindex.tokenize(sent))
+                if len(st & claim_toks) >= 2 and re.search(r"\b(not|no|nil|never|lost)\b", sent, re.I):
+                    same = [x["source"] for x in ctx if x["meta"]["doc_type"] in CONTRACT_TYPES and sent[:60] in " ".join(x["text"].split())]
+                    return reply(f"No. The policy wording, which prevails over the FAQ and brochure, says: \"{sent}\" ({c['source']}).",
+                                 "no", list(dict.fromkeys(same or [c["source"]])))
+    # 2. "Is there a (rupee) cap / limit on X?": only the contract (wording or add-on wording) can set one.
+    if has(ql, r"\b(rupee|rupees|₹|rs\.?|cap|capped|ceiling)\b") and not has(ql, r"how many", r"number of") and \
+            has(ql, r"^\s*(is|are|does|do)\b", r"\bis there\b", r"\bany\b"):
+        contract = [c for c in ctx if c["meta"]["doc_type"] in CONTRACT_TYPES]
+        qt = set(_content_tokens(q))
+        # an add-on's own clause decides what the add-on pays, ahead of the base wording's exception it lifts
+        contract.sort(key=lambda c: -(c["meta"]["doc_type"] == "addon_wording" and has(ql, r"add-?on", r"\bprotect\b", r"\bcover\b")
+                                      and len(qt & set(retrieval.searchindex.tokenize(c["text"]))) >= 2))
+        if contract:
+            top = contract[0]
+            if not re.search(r"₹|\bRs\.?|\brupees?\b|\bup to\b|\blimit|\bmaximum|\bcap\b", top["text"], re.I):
+                others = [c for c in ctx if c["meta"]["doc_type"] not in CONTRACT_TYPES and re.search(r"₹|\bRs\.?", c["text"])][:1]
+                note = f" A figure in {others[0]['source']} does not change the contract, because the wording prevails." if others else ""
+                return reply(f"No. {top['source']} sets no rupee cap for this cover; it says: \"{_sentences(top['text'])[0]}\"{note}",
+                             "no", [top["source"]] + [o["source"] for o in others])
+    # 3. The question turns on something no LaneSure rule document mentions.
+    missing, elsewhere = unknown_terms(q)
+    if missing:
+        if elsewhere:
+            src = elsewhere[0]["source"]
+            return reply(f"LaneSure's documents have no rule on this. The only document that mentions {missing[0]} is {src}, "
+                         "which is not a LaneSure rule (another insurer's, an archived or a draft document), so it is never used (manual 2.7).",
+                         "not_found", [f"{kb.manual_file}, section 2.7"])
+        return reply(f"LaneSure's documents don't cover this: none of them mentions \"{missing[0]}\". I can't give a rule that isn't in the documents.",
+                     "not_found", [])
+    return None
+
+
 def doc_answer(q, role, extra_chunks=(), facts=()):
     ctx = list(extra_chunks) + [c for c in retrieval.search(q, role, k=8) if c not in extra_chunks]
     ctx = [c for c in ctx if retrieval.visible(c, role)][:18]  # role check before anything reaches the model or the reply
@@ -653,6 +733,9 @@ def doc_answer(q, role, extra_chunks=(), facts=()):
                                    {"role": "user", "content": user}], max_tokens=700, json_mode=True))
     allowed = {c["source"] for c in ctx}
     if not out or "answer" not in out:
+        r = answer_without_model(q, q.lower(), role, ctx, rules.get())
+        if r:
+            return r
         top = ctx[:3]
         if llm.LAST_ERRORS:
             print("model errors: " + "; ".join(llm.LAST_ERRORS[-3:]))  # details go to the server log and /health, not to the user
@@ -786,6 +869,12 @@ def route(q, ql, kb, role, uid, state):
     if role != "claims_manager" and has(ql, r"\bsiu\b") and has(ql, r"recommend|finding|reject"):
         return reply("That claim is under review by a manager. SIU findings are shown only to Claims Managers.", None, [f"{kb.manual_file}, section 10.3"], refused=True)
 
+    missing, elsewhere = unknown_terms(q)
+    if elsewhere:  # the subject appears only in another insurer's, an archived or a draft document
+        return reply(f"LaneSure's documents have no rule on this. The only document that mentions {missing[0]} is {elsewhere[0]['source']}, "
+                     "which is not a LaneSure rule (another insurer's, an archived or a draft document), so it is never used (manual 2.7).",
+                     "not_found", [f"{kb.manual_file}, section 2.7"])
+
     pm = POLICY_RE.search(q)
     if pm and role == "customer":
         p = db.policy(f"LS-PC-{pm.group(1)}-{pm.group(2)}")
@@ -801,7 +890,7 @@ def route(q, ql, kb, role, uid, state):
             return t_garage(gid, kb, ql)
 
     if has(ql, r"how (soon|long|quickly|many days|many hours)", r"deadline", r"time limit", r"within how", r"kitne din", r"days (do|to) i", r"how much time") and \
-            has(ql, r"report", r"intimat", r"notify", r"inform", r"claim") and not has(ql, r"hospital", r"settle", r"resolve", r"payment"):
+            has(ql, r"report", r"intimat", r"notify", r"inform", r"claim") and not has(ql, r"settle", r"resolve", r"payment"):
         return t_intimation_limit(q, ql, kb, role, uid)
 
     if has(ql, r"\btow", r"flatbed", r"hauled", r"crane", r"recovery truck") and has(ql, r"how much", r"most", r"limit", r"reimburse", r"maximum", r"cap", r"pay"):

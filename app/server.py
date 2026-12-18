@@ -52,10 +52,18 @@ def ask(req: Ask):
                 "value": None, "sources": [], "refused": False}
 
 
+def _has_pillow():
+    try:
+        import PIL  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
 @app.get("/health")
 def health():
     idx = searchindex.get() if _READY["index"] else None
-    return {"ok": True, "index_ready": _READY["index"], "warm_seconds": _READY["seconds"], "error": _READY["error"],
+    return {"ok": True, "build": config.BUILD, "code_sha": config.code_sha(), "pillow": _has_pillow(), "index_ready": _READY["index"], "warm_seconds": _READY["seconds"], "error": _READY["error"],
             "chunks": len(idx.chunks) if idx else None, "embeddings": bool(idx and idx.vectors is not None),
             "data_dir": config.DATA_DIR, "today": config.TODAY.isoformat(), "offline": config.OFFLINE,
             "recent_model_errors": llm.LAST_ERRORS[-5:]}
