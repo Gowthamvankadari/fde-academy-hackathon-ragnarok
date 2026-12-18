@@ -6,7 +6,7 @@ An assistant for LaneSure's motor claims desk. It answers customers, claims exec
 
 | | |
 |---|---|
-| Live assistant | https://fde-academy-hackathon-ragnarok-sable.vercel.app/ask · chat page with voice: https://fde-academy-hackathon-ragnarok-sable.vercel.app/ · try the API: https://fde-academy-hackathon-ragnarok-sable.vercel.app/docs |
+| Live assistant | https://fde-academy-hackathon-ragnarok-sable.vercel.app/ · chat page with voice: https://fde-academy-hackathon-ragnarok-sable.vercel.app/ · try the API: https://fde-academy-hackathon-ragnarok-sable.vercel.app/docs |
 | Video walkthrough | [FILL IN: unlisted YouTube / Loom / Drive link, 8 to 10 minutes] |
 | Team | [FILL IN: your name and GitHub handle] |
 
