@@ -168,6 +168,7 @@ class KB:
         self.sop_photo_limit = money(m.group(1)) if m else 50000
         m = re.search(r"every (\d+) hours", text)
         self.update_hours = int(m.group(1)) if m else None
+        self.update_src = next((c["source"] for c in sops if m and m.group(0) in c["text"]), None)
 
     def _manual(self, ch):
         man = [c for c in ch if c["meta"]["doc_type"] == "manual" and _in_force(c)]

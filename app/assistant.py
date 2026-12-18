@@ -276,7 +276,25 @@ def t_fax(c, kb, ql):
     return None
 
 
+SIU_FIELD_RE = re.compile(r"^\s*(Policyholder|Vehicle|City|Findings?|Finding|Recommendation|Recommended action|Action|Outcome|Status|Investigator|Date)\b[:\s]*", re.I | re.M)
+
+
+def siu_case(text, claim_no):
+    """The part of an SIU summary page about one claim, split into its labelled fields."""
+    start = text.find(claim_no)
+    if start < 0:
+        return None
+    nxt = re.search(r"CL-\d{2}-\d{7}", text[start + len(claim_no):])
+    seg = text[start: start + len(claim_no) + (nxt.start() if nxt else len(text))]
+    fields, marks = {}, list(SIU_FIELD_RE.finditer(seg))
+    for i, m in enumerate(marks):
+        end = marks[i + 1].start() if i + 1 < len(marks) else len(seg)
+        fields[m.group(1).lower()] = " ".join(seg[m.end():end].split())
+    return {"segment": " ".join(seg.split()), "fields": fields}
+
+
 def t_siu(c, kb, role, q):
+    """Answered without a language model: only Claims Managers see SIU findings (manual 10.3)."""
     if role != "claims_manager":
         return reply(f"Claim {c['claim_no']} is under review by a manager. SIU findings are shown only to Claims Managers and the Head of Claims.",
                      None, [f"{kb.manual_file}, section 10.3"], refused=True)
@@ -285,7 +303,28 @@ def t_siu(c, kb, role, q):
     if not chunks:
         msg = "The SIU case summaries file could not be opened (it is password-protected and no password is configured)." if unread else "No SIU summary mentions this claim."
         return reply(msg + f" The claim's fraud flag is {'set' if c['fraud_flag'] else 'not set'}.", "not_found", ["database: claims"] + [u["source"] for u in unread])
-    return doc_answer(q, role, extra_chunks=chunks, facts=[f"Claim {c['claim_no']} fraud_flag={c['fraud_flag']}, status={c['status']}"])
+    ch = chunks[0]
+    case = siu_case(ch["text"], c["claim_no"]) or {"segment": ch["text"], "fields": {}}
+    f = case["fields"]
+    rec = next((f[k] for k in ("recommendation", "recommended action", "action", "outcome") if f.get(k)), "")
+    findings = f.get("findings") or f.get("finding") or ""
+    basis = rec or case["segment"]
+    neg = re.search(r"\b(no|not|without)\b[^.]{0,40}\b(reject|repudiat|declin|fraud|evidence)", basis, re.I)
+    rejects = bool(re.search(r"repudiat|reject|declin|deny|denial", basis, re.I)) and not neg
+    value = None
+    if has(q.lower(), r"reject", r"repudiat", r"declin", r"deny"):
+        value = "yes" if rejects else "no"
+    parts = []
+    if rec:
+        parts.append(f"Recommendation: {rec[:300]}")
+    if findings:
+        parts.append(f"Findings: {findings[:350]}")
+    if not parts:
+        parts.append(case["segment"][:500])
+    lead = {"yes": "Yes. ", "no": "No. "}.get(value, "")
+    return reply(f"{lead}The SIU case summary for claim {c['claim_no']} says: " + " ".join(parts) +
+                 " This is restricted to Claims Managers and the Head of Claims (manual 10.3).",
+                 value, [ch["source"], f"{kb.manual_file}, section 10.3", "database: claims"])
 
 
 # ---------------------------------------------------------------- non-claim tools
@@ -596,7 +635,7 @@ Reply with ONE JSON object and nothing else:
 
 def doc_answer(q, role, extra_chunks=(), facts=()):
     ctx = list(extra_chunks) + [c for c in retrieval.search(q, role, k=8) if c not in extra_chunks]
-    ctx = ctx[:18]
+    ctx = [c for c in ctx if retrieval.visible(c, role)][:18]  # role check before anything reaches the model or the reply
     excluded = retrieval.not_lanesure_hits(q)
     blocks = []
     for c in ctx:
@@ -615,9 +654,16 @@ def doc_answer(q, role, extra_chunks=(), facts=()):
     allowed = {c["source"] for c in ctx}
     if not out or "answer" not in out:
         top = ctx[:3]
-        err = "; ".join(llm.LAST_ERRORS[-2:]) or "no model configured"
-        return reply("The language model is not available right now (" + err + "). The most relevant passages are: " +
-                     " | ".join(f"{c['source']}: {c['text'][:300]}" for c in top), None, [c["source"] for c in top])
+        if llm.LAST_ERRORS:
+            print("model errors: " + "; ".join(llm.LAST_ERRORS[-3:]))  # details go to the server log and /health, not to the user
+        def first_sentence(t):
+            t = " ".join(t.split())
+            t = re.sub(r"^\S{1,8}\s+", "", t) if re.match(r"^[\dA-Z][\d.]*\s", t) else t  # drop a leading clause number
+            m = re.match(r"(.{20,240}?[.;])(\s|$)", t)
+            return (m.group(1) if m else t[:240]).strip()
+        return reply("I couldn't write a full answer just now because the answering model is unavailable. The closest rules I found: " +
+                     " ".join(f"{c['source']}: \"{first_sentence(c['text'])}\"" for c in top) + " Please check them or ask again in a moment.",
+                     None, [c["source"] for c in top])
     srcs = []
     for s in out.get("sources") or []:
         s = str(s).strip("[] ")
@@ -670,10 +716,25 @@ def ask(question, user_id, role, conversation_id=None):
     return out
 
 
+FOLLOW_REF = (r"\b(it|its|it's|this|that|same)\b", r"\b(the|my|this|that) (claim|car|vehicle|case|file|repair|survey|garage)\b",
+              r"\b(he|she|they|him|her|his|their|them)\b", r"^\s*(and|also|what about|how about|then|so)\b")
+GENERAL_Q = (r"\b(wording|wordings|manual|sop|circular|endorsement|addendum|rule|rules|policy terms)\b",
+             r"\b(an?|any|every|each) (own[- ]damage |od |motor |new |)(claim|policy|policies|vehicle|car|customer)\b",
+             r"\bin general\b", r"\bgenerally\b", r"\bhow (soon|many days|many hours)\b", r"\bunder lanesure'?s\b")
+
+
+def is_follow_up(ql):
+    """A question with no claim number continues the last claim only when it points back at it ("it", "the claim")
+    and is not a general rule question ("how soon must an own-damage claim be intimated?")."""
+    if has(ql, *GENERAL_Q):
+        return False
+    return has(ql, *FOLLOW_REF) or len(ql.split()) <= 6
+
+
 def route(q, ql, kb, role, uid, state):
     m = CLAIM_RE.search(q)
     claim_no = f"CL-{m.group(1)}-{m.group(2)}" if m else None
-    if not claim_no and state.get("claim") and not POLICY_RE.search(q) and not GARAGE_RE.search(q):
+    if not claim_no and state.get("claim") and not POLICY_RE.search(q) and not GARAGE_RE.search(q) and is_follow_up(ql):
         claim_no = state["claim"]  # a follow-up such as "and how much will it pay?"
     gm = GARAGE_RE.search(q)
     gid = f"G-{gm.group(1)}" if gm else None
@@ -747,6 +808,15 @@ def route(q, ql, kb, role, uid, state):
         r = t_towing(q, ql, kb)
         if r:
             return r
+
+    if kb.update_hours and has(ql, r"\bupdat", r"keep .* informed", r"status (update|message)") and \
+            has(ql, r"how often", r"how frequently", r"frequency", r"interval", r"every how", r"how regularly"):
+        h = kb.update_hours
+        note = " A proposed change in a SOP draft under review has no effect until it is approved." if any(
+            c["meta"]["status"] in ("proposed", "draft") and c["meta"]["doc_type"] == "sop" for c in retrieval.searchindex.get().chunks) else ""
+        return reply(f"While a claim is open, the desk must update the customer at least every {h} hours, even when nothing has changed "
+                     f"({kb.update_src or kb.sop_file}).{note}", f"{h} hours",
+                     [kb.update_src or f"{kb.sop_file}, section 6", f"{kb.manual_file}, section 14.3"])
 
     if has(ql, r"photograph", r"\bphotos?\b", r"photo[- ]assess") and has(ql, r"up to what", r"limit", r"estimate", r"how much", r"maximum", r"threshold"):
         return t_photo_limit(ql, kb)
