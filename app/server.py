@@ -65,6 +65,8 @@ def health():
     idx = searchindex.get() if _READY["index"] else None
     return {"ok": True, "build": config.BUILD, "code_sha": config.code_sha(), "pillow": _has_pillow(), "index_ready": _READY["index"], "warm_seconds": _READY["seconds"], "error": _READY["error"],
             "chunks": len(idx.chunks) if idx else None, "embeddings": bool(idx and idx.vectors is not None),
+            "unreadable": sorted({c["file"] for c in idx.chunks if c["meta"]["status"] == "unreadable"}) if idx else None,
+            "read_by_ocr": sorted({c["file"] for c in idx.chunks if str(c.get("how", "")).startswith(("ocr", "text + ocr"))}) if idx else None,
             "data_dir": config.DATA_DIR, "today": config.TODAY.isoformat(), "offline": config.OFFLINE,
             "recent_model_errors": llm.LAST_ERRORS[-5:]}
 

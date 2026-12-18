@@ -94,7 +94,11 @@ def read_pdf(path, passwords=()):
             name, data = max(images, key=lambda x: len(x[1]))
             mime = "image/png" if name.lower().endswith(".png") else "image/jpeg"
             is_scan = len(data) > SCAN_IMAGE_BYTES or len(text.strip()) < TEXT_MIN
-            ocr, engine = llm.ocr_image(data, mime, note=os.path.basename(path))
+            ocr, engine = (None, None) if seed_used else seed_for_file(path)
+            if ocr:  # the transcription saved for this exact file wins: same result whatever library extracts the image
+                seed_used = True
+            else:
+                ocr, engine = llm.ocr_image(data, mime, note=os.path.basename(path))
             if is_scan:
                 # A scan's hidden text layer can disagree with what the page shows, so the image wins.
                 if ocr:
@@ -114,9 +118,9 @@ def read_pdf(path, passwords=()):
 def read_image(path):
     data = open(path, "rb").read()
     mime = "image/png" if path.lower().endswith(".png") else "image/jpeg"
-    text, engine = llm.ocr_image(data, mime, note=os.path.basename(path))
+    text, engine = seed_for_file(path)  # the transcription saved for this exact file, if any
     if not text:
-        text, engine = seed_for_file(path)
+        text, engine = llm.ocr_image(data, mime, note=os.path.basename(path))
     if not text:
         return _doc(path, "image", readable=False, note="image not read: no OCR model available")
     return _doc(path, "image", [{"label": "image", "text": text, "how": f"ocr ({engine})"}])
