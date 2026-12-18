@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LaneSure claims desk</title>
+<style>
+  :root { --ink:#1d2433; --muted:#667085; --line:#e4e7ec; --bg:#f6f7f9; --accent:#1f5eff; --warn:#b42318; --ok:#067647; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:12px 20px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0 12px 0 0; }
+  label { font-size:13px; color:var(--muted); display:flex; gap:6px; align-items:center; }
+  select, input[type=text] { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  main { max-width:900px; margin:0 auto; padding:16px 20px 140px; }
+  .msg { margin:12px 0; padding:12px 14px; border-radius:10px; background:#fff; border:1px solid var(--line); }
+  .msg.you { background:#eef3ff; border-color:#d6e2ff; margin-left:15%; }
+  .meta { font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .value { display:inline-block; margin-top:8px; padding:2px 8px; border-radius:999px; background:#ecfdf3; color:var(--ok); font-weight:600; font-size:13px; }
+  .refused { display:inline-block; margin-top:8px; padding:2px 8px; border-radius:999px; background:#fef3f2; color:var(--warn); font-weight:600; font-size:13px; }
+  .sources { margin-top:8px; font-size:13px; color:var(--muted); }
+  .sources li { margin:2px 0; }
+  .answer { white-space:pre-wrap; }
+  footer { position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid var(--line); padding:12px 20px; }
+  form { max-width:900px; margin:0 auto; display:flex; gap:8px; }
+  form input { flex:1; font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:8px; }
+  button { font:inherit; padding:9px 14px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button.rec { background:var(--warn); color:#fff; border-color:var(--warn); }
+  .tools { max-width:900px; margin:6px auto 0; font-size:12px; color:var(--muted); display:flex; gap:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>LaneSure claims desk</h1>
+  <label>Persona
+    <select id="persona">
+      <option value="customer|CU-10020">Customer (CU-10020)</option>
+      <option value="claims_executive|ST-003" selected>Claims executive (ST-003)</option>
+      <option value="claims_manager|ST-031">Claims manager (ST-031)</option>
+      <option value="custom|">Custom…</option>
+    </select>
+  </label>
+  <label>Role
+    <select id="role">
+      <option value="customer">customer</option>
+      <option value="claims_executive" selected>claims_executive</option>
+      <option value="claims_manager">claims_manager</option>
+    </select>
+  </label>
+  <label>User ID <input type="text" id="uid" value="ST-003" size="10"></label>
+  <button id="newchat" type="button">New conversation</button>
+</header>
+<main id="log"></main>
+<footer>
+  <form id="f">
+    <input id="q" autocomplete="off" placeholder="Ask about a claim, a policy, a garage or a rule…">
+    <button id="mic" type="button" title="Ask out loud">🎤 Speak</button>
+    <button class="primary" type="submit">Ask</button>
+  </form>
+  <div class="tools">
+    <label><input type="checkbox" id="speak" checked> Read answers aloud</label>
+    <span id="status"></span>
+  </div>
+</footer>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  let conv = "web-" + Math.random().toString(36).slice(2);
+
+  $("persona").addEventListener("change", () => {
+    const [role, id] = $("persona").value.split("|");
+    if (role !== "custom") { $("role").value = role; $("uid").value = id; }
+    conv = "web-" + Math.random().toString(36).slice(2);
+  });
+  $("newchat").addEventListener("click", () => {
+    conv = "web-" + Math.random().toString(36).slice(2);
+    $("log").textContent = "";
+  });
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;  // never innerHTML: answers can quote document text
+    return e;
+  }
+
+  function addYou(q) {
+    const m = el("div", "msg you");
+    m.appendChild(el("div", "meta", $("uid").value + " · " + $("role").value));
+    m.appendChild(el("div", "answer", q));
+    $("log").appendChild(m);
+  }
+
+  function addAnswer(r, ms) {
+    const m = el("div", "msg");
+    m.appendChild(el("div", "meta", "Assistant · " + ms + " ms"));
+    m.appendChild(el("div", "answer", r.answer || ""));
+    if (r.refused) m.appendChild(el("span", "refused", "Declined"));
+    else if (r.value !== null && r.value !== undefined && r.value !== "")
+      m.appendChild(el("span", "value", "value: " + (typeof r.value === "number" ? "₹" + r.value.toLocaleString("en-IN") : r.value)));
+    if (r.sources && r.sources.length) {
+      const s = el("div", "sources", "Sources:");
+      const ul = el("ul");
+      r.sources.forEach((x) => ul.appendChild(el("li", "", x)));
+      s.appendChild(ul);
+      m.appendChild(s);
+    }
+    $("log").appendChild(m);
+    m.scrollIntoView({ behavior: "smooth", block: "end" });
+  }
+
+  function say(text) {
+    if (!$("speak").checked || !window.speechSynthesis) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text.replace(/₹/g, "rupees ").replace(/••••••/g, "ending in "));
+    u.lang = "en-IN";
+    speechSynthesis.speak(u);
+  }
+
+  async function ask(q) {
+    if (!q.trim()) return;
+    addYou(q);
+    $("q").value = "";
+    $("status").textContent = "Thinking…";
+    const t = performance.now();
+    try {
+      const res = await fetch("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: q, user: { id: $("uid").value.trim(), role: $("role").value }, conversation_id: conv }),
+      });
+      const r = await res.json();
+      addAnswer(r, Math.round(performance.now() - t));
+      say(r.answer || "");
+      $("status").textContent = "";
+    } catch (e) {
+      $("status").textContent = "Request failed: " + e;
+    }
+  }
+
+  $("f").addEventListener("submit", (e) => { e.preventDefault(); ask($("q").value); });
+
+  // Voice in: Chrome's Web Speech API when present, otherwise record and send to /transcribe (Groq Whisper).
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recorder = null, chunks = [];
+  $("mic").addEventListener("click", async () => {
+    if (SR) {
+      const rec = new SR();
+      rec.lang = "en-IN";
+      rec.interimResults = false;
+      $("mic").className = "rec"; $("status").textContent = "Listening…";
+      rec.onresult = (ev) => { const t = ev.results[0][0].transcript; $("q").value = t; ask(t); };
+      rec.onerror = (ev) => { $("status").textContent = "Mic error: " + ev.error; };
+      rec.onend = () => { $("mic").className = ""; if ($("status").textContent === "Listening…") $("status").textContent = ""; };
+      rec.start();
+      return;
+    }
+    if (recorder && recorder.state === "recording") { recorder.stop(); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recorder = new MediaRecorder(stream); chunks = [];
+      recorder.ondataavailable = (e) => chunks.push(e.data);
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        $("mic").className = ""; $("mic").textContent = "🎤 Speak"; $("status").textContent = "Transcribing…";
+        const fd = new FormData();
+        fd.append("audio", new Blob(chunks, { type: "audio/webm" }), "speech.webm");
+        const r = await (await fetch("/transcribe", { method: "POST", body: fd })).json();
+        $("status").textContent = r.text ? "" : "Could not transcribe (is GROQ_API_KEY set?)";
+        if (r.text) { $("q").value = r.text; ask(r.text); }
+      };
+      recorder.start();
+      $("mic").className = "rec"; $("mic").textContent = "■ Stop"; $("status").textContent = "Recording… press Stop when done";
+    } catch (e) { $("status").textContent = "Microphone not available: " + e; }
+  });
+})();
+</script>
+</body>
+</html>

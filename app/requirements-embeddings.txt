@@ -1,0 +1,2 @@
+# Optional: semantic search on top of BM25. Downloads a ~130 MB model from Hugging Face on first run.
+fastembed>=0.4
