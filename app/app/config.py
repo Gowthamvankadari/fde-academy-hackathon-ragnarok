@@ -78,3 +78,17 @@ def cache_put(kind, key, value):
             json.dump(value, f, ensure_ascii=False, indent=1)
     except OSError:
         pass  # a read-only host simply does not cache
+
+
+BUILD = "2026-12-19 build 9"  # shown on /health so you can check which code is live
+
+
+def code_sha():
+    """Short hash of the app's Python files: compare it with the one printed by  python app/app.py --version."""
+    import glob
+    h = hashlib.sha256()
+    here = os.path.dirname(os.path.abspath(__file__))
+    for f in sorted(glob.glob(os.path.join(here, "*.py"))):
+        h.update(os.path.basename(f).encode())
+        h.update(open(f, "rb").read().replace(b"\r\n", b"\n"))
+    return h.hexdigest()[:10]
