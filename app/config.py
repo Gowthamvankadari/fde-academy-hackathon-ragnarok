@@ -80,7 +80,7 @@ def cache_put(kind, key, value):
         pass  # a read-only host simply does not cache
 
 
-BUILD = "2026-12-19 build 8"  # shown on /health so you can check which code is live
+BUILD = "2026-12-19 build 9"  # shown on /health so you can check which code is live
 
 
 def code_sha():

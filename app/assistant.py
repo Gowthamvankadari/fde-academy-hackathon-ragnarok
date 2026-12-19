@@ -802,11 +802,37 @@ def normalise_ids(q):
     return q
 
 
+ROLES = ("customer", "claims_executive", "claims_manager")
+STAFF_ROLE_ON_FILE = {"claims_executive": "claims_executive", "claims_manager": "claims_manager", "head_of_claims": "claims_manager"}
+
+
+def identity_mismatch(uid, role):
+    """None when the user ID and the claimed role agree with the records; otherwise the reason to decline."""
+    if role not in ROLES:
+        return f"I don't recognise the role \"{role}\"."
+    if uid.startswith("ST-"):
+        st = db.staff(uid)
+        if not st:
+            return f"{uid} is not a staff ID in LaneSure's records."
+        on_file = STAFF_ROLE_ON_FILE.get(st["role"])
+        if on_file != role:
+            return (f"{uid} is recorded as a {st['role'].replace('_', ' ')} in LaneSure's staff records, "
+                    f"which does not match the role sent ({role.replace('_', ' ')}), so I can't answer.")
+        return None
+    if uid.startswith("CU-"):
+        if role != "customer":
+            return f"{uid} is a customer ID, which does not match the role sent ({role.replace('_', ' ')}), so I can't answer."
+        return None
+    return f"\"{uid or '(empty)'}\" is not a LaneSure customer or staff ID."
+
+
 def ask(question, user_id, role, conversation_id=None):
     role = (role or "customer").strip().lower().replace(" ", "_")
     uid = (user_id or "").strip().upper()
-    if uid.startswith("CU-") or role not in ("customer", "claims_executive", "claims_manager"):
-        role = "customer"  # a customer ID never gets staff access, whatever role is claimed
+    bad = identity_mismatch(uid, role)
+    if bad:  # the ID and the role sent with the request must agree with LaneSure's records
+        return reply(bad + " Please sign in with the role that matches your user ID and ask again.",
+                     None, ["database: staff" if uid.startswith("ST-") else "database: customers"], refused=True)
     q = normalise_ids((question or "").strip())
     ql = q.lower()
     kb = rules.get()
