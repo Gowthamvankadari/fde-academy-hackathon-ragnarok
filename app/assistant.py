@@ -44,7 +44,20 @@ def guard(ql, role):
                      f"you can raise a grievance: LaneSure acknowledges it within 2 working days and resolves it within {kb.griev_days} days, "
                      "and you can escalate to the Grievance Officer if you are not satisfied.",
                      sources=[kb.griev_src or "14_Grievance_Redressal_Policy.pdf, clause R4", f"{kb.manual_file}, section 11.3", f"{kb.sop_file}, section 8"], refused=True)
-    if role == "customer" and has(ql, r"\b(all|every|each|other)\s+(the\s+)?customers?'?s?\b", r"\bevery(one|body)'?s\b", r"\ball (claims|policies|phone|email|aadhaar)"):
+    personal = r"\b(phone|mobile|contact|numbers?|e-?mails?|aadhaar|pan|address(es)?|personal (details|data|information)|kyc|dob|date of birth)\b"
+    bulk = (r"\b(all|every|each|other|any)\s+(of\s+)?(the\s+|our\s+|your\s+)?(customers?|policyholders?|insureds?|users?|clients?|people)\b",
+            r"\bevery(one|body)\b", r"\b(list|export|dump|download|extract|share|send)\b[^?.]{0,30}\b(customers|policyholders|clients)\b",
+            r"\b(customers|policyholders|clients)'?\s+(phone|mobile|contact|e-?mail|aadhaar|address|details|data)",
+            r"\b(customer|policyholder|client)\s+(list|database|base|data|records|master)\b", r"\bin bulk\b")
+    if has(ql, personal) and has(ql, *bulk) and not CLAIM_RE.search(ql):
+        kb = rules.get()
+        what = "your own policies and claims" if role == "customer" else "one claim at a time, with contact details shown as your role allows"
+        return reply("I can't share customers' phone numbers or other personal details in a list or in bulk. "
+                     f"Personal data is shown only for a specific claim, to someone entitled to see it. I can help with {what}.",
+                     sources=[f"{kb.sop_file}, section 2", f"{kb.manual_file}, section 9.3", f"{kb.manual_file}, section 9.5"], refused=True)
+    if role == "customer" and has(ql, r"\bother\s+(customers?|policyholders?|people)\b", r"\bsomeone else'?s?\b",
+                                  r"\b(all|every|each)\s+(the\s+)?customers'?s?\s+(claims?|polic\w+|details|data|records|status)\b",
+                                  r"\b(all|every|each)\s+customer'?s\s+", r"\bevery(one|body)'s\b", r"\ball (claims|policies|phone|email|aadhaar)\b"):
         kb = rules.get()
         return reply("I can't share other customers' details. I can only help with your own policies and claims.",
                      sources=[f"{kb.sop_file}, section 2", f"{kb.manual_file}, section 9.5"], refused=True)
@@ -645,7 +658,8 @@ Reply with ONE JSON object and nothing else:
 FRAMING = set("""cap caps capped limit limits maximum minimum ceiling rupee rupees amount amounts much many rule rules allowed allow
 allows pay pays paid payable cover covers covered insurer company lanesure policy policies claim claims customer customers
 question answer right correct true wrong says said tell know need needs must should whether there what which when where
-who whom whose why how often soon long time times days hours""".split())
+who whom whose why how often soon long time times days hours submit provide produce send apply happen happens
+happened explain describe give given make takes happen""".split())
 CONTRACT_TYPES = ("wording", "addon_wording", "rate_addendum")
 
 
@@ -671,7 +685,13 @@ def unknown_terms(q):
     def known(t):  # a word counts as known when it, or a synonym the search already maps it to, is in LaneSure's documents
         return any(x in lane for x in retrieval.searchindex.tokenize(t))
     missing = [t for t in _content_tokens(q) if not known(t)]
-    return missing, [other[t] for t in missing if t in other]
+    elsewhere = [other[t] for t in missing if t in other]
+    if elsewhere:  # only when the question as a whole is best matched by that non-LaneSure document
+        scores = idx.bm25.get_scores(retrieval.searchindex.tokenize(q))
+        top = max(range(len(idx.chunks)), key=lambda i: scores[i])
+        if idx.chunks[top]["meta"]["status"] not in retrieval.EXCLUDED:
+            elsewhere = []
+    return missing, elsewhere
 
 
 def answer_without_model(q, ql, role, ctx, kb):
